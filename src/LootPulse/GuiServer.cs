@@ -120,7 +120,9 @@ public sealed class GuiServer
                         t = (int)Math.Round(e.TimeSeconds),
                         d = e.IsDestroyed,
                         type = ChestClassifier.Classify(e.Label),
-                        loc = string.IsNullOrWhiteSpace(e.Location) ? "Окрестности" : e.Location
+                        loc = string.IsNullOrWhiteSpace(e.Location) ? "Окрестности" : e.Location,
+                        x = Math.Round(e.X, 1),
+                        y = Math.Round(e.Y, 1)
                     }).ToList()
                 }).ToList();
 

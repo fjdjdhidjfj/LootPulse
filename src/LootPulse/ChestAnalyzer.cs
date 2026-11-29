@@ -124,17 +124,19 @@ public sealed class ChestAnalyzer : FortniteReplayReader.ReplayReader
             if (s.SearcherPawn is uint p && targetPawns.Contains(p) && IsChest(s.Label))
             {
                 var pPt = PositionOf(p, s.Time);
-                var loc = pPt != null ? PoiResolver.Resolve(pPt.Value.X, pPt.Value.Y) : "Окрестности";
+                float px = pPt?.X ?? 0f;
+                float py = pPt?.Y ?? 0f;
+                var loc = pPt != null ? PoiResolver.Resolve(px, py) : "Окрестности";
 
                 if (s.Destroyed)
                 {
                     destroyed++;
-                    events.Add(new ChestEvent { TimeSeconds = s.Time, IsDestroyed = true, Label = s.Label, Location = loc });
+                    events.Add(new ChestEvent { TimeSeconds = s.Time, IsDestroyed = true, Label = s.Label, Location = loc, X = px, Y = py });
                 }
                 else
                 {
                     opened++;
-                    events.Add(new ChestEvent { TimeSeconds = s.Time, IsDestroyed = false, Label = s.Label, Location = loc });
+                    events.Add(new ChestEvent { TimeSeconds = s.Time, IsDestroyed = false, Label = s.Label, Location = loc, X = px, Y = py });
                 }
             }
         }

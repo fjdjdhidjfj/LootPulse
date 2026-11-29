@@ -30,6 +30,8 @@ public sealed class ChestEvent
     public bool IsDestroyed { get; set; }
     public string Label { get; set; } = "Chest";
     public string Location { get; set; } = "Окрестности";
+    public float X { get; set; }
+    public float Y { get; set; }
 }
 
 public sealed class MatchSummary

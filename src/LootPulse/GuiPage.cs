@@ -6,7 +6,9 @@ public static class GuiPage
 {
     public static string Render(string token)
     {
-        return HtmlTemplate.Replace("{{TOKEN}}", token);
+        return HtmlTemplate
+            .Replace("{{TOKEN}}", token)
+            .Replace("{{VERSION}}", AppInfo.Version);
     }
 
     private const string HtmlTemplate = """
@@ -797,6 +799,129 @@ tr.clickable-row { cursor: pointer; }
   animation: toastIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes toastIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* Interactive Match Map */
+.match-map-wrap {
+  position: relative;
+  width: 100%;
+  height: 390px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 50%, #0d2b4e 0%, #07162b 100%);
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+}
+.match-map-wrap:active { cursor: grabbing; }
+.match-map-stage {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.match-map-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.match-map-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  object-fit: cover;
+}
+.match-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--map-zoom, 1.6)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(11, 13, 18, 0.88);
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.65);
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  z-index: 2;
+}
+.match-map-pin:hover, .match-map-pin.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), 0 4px 14px rgba(0,0,0,0.8);
+  z-index: 10;
+}
+.match-map-pin img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.match-map-pin-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: #0b0d12;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  border: 1.5px solid #0b0d12;
+}
+.match-map-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  z-index: 20;
+}
+.match-map-btn {
+  background: rgba(11, 13, 18, 0.85);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.match-map-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+.match-map-tooltip {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: 290px;
+  background: rgba(12, 15, 22, 0.94);
+  border: 1px solid var(--border-active);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  z-index: 25;
+  pointer-events: none;
+  display: none;
+}
+.match-map-hint {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  background: rgba(11, 13, 18, 0.82);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  color: var(--text-muted);
+  z-index: 20;
+  pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -806,7 +931,7 @@ tr.clickable-row { cursor: pointer; }
   <div class="brand">
     <svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v3H2V8a2 2 0 0 1 2-2zm-2 7h20v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5zm9-1v3h2v-3h-2z"/></svg>
     <span>LootPulse</span>
-    <span class="mono-pill" id="titlebarVersion">v2.1.1</span>
+    <span class="mono-pill" id="titlebarVersion">v{{VERSION}}</span>
     <div class="room-badge" id="roomBadge">
       <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
       <span id="roomCodeText">Комната не задана</span>
@@ -1268,7 +1393,7 @@ tr.clickable-row { cursor: pointer; }
       <div class="card">
         <div class="card-title">
           <span>Обновление программы</span>
-          <span class="mono-pill" id="currentVersionBadge">v2.1.1</span>
+          <span class="mono-pill" id="currentVersionBadge">v{{VERSION}}</span>
         </div>
         <p style="color:var(--text-muted); font-size:13px;">
           Проверка и автоматическая установка обновлений программы напрямую из релизов GitHub.
@@ -1956,6 +2081,11 @@ function openMatchModal(ts) {
     </div>
 
     <div>
+      <div style="font-size:11px; font-weight:700; color:var(--text-ghost); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">Интерактивная карта сундуков</div>
+      <div id="matchMapContainer"></div>
+    </div>
+
+    <div>
       <div style="font-size:11px; font-weight:700; color:var(--text-ghost); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">Хронология лута (${events.length})</div>
       <div style="display:flex; flex-direction:column; gap:6px;">
         ${timelineHtml}
@@ -1971,6 +2101,158 @@ function openMatchModal(ts) {
   `;
 
   modal.classList.add('open');
+  initMatchMap(events);
+}
+
+function initMatchMap(events) {
+  const host = document.getElementById('matchMapContainer');
+  if (!host) return;
+
+  const located = (events || []).filter(e => typeof e.x === 'number' && typeof e.y === 'number' && (e.x !== 0 || e.y !== 0));
+  const clusters = [];
+  for (const ev of located) {
+    const left = Math.max(2, Math.min(98, 48.5 + (ev.x / 310000) * 100));
+    const top = Math.max(2, Math.min(98, 50.0 + (ev.y / 310000) * 100));
+    let target = null;
+    for (const c of clusters) {
+      const dx = c.left - left;
+      const dy = c.top - top;
+      if (dx * dx + dy * dy <= 2.4 * 2.4) { target = c; break; }
+    }
+    if (!target) {
+      target = { left, top, sumL: left, sumT: top, count: 0, opened: 0, destroyed: 0, types: {}, locCounts: {} };
+      clusters.push(target);
+    } else {
+      target.sumL += left;
+      target.sumT += top;
+    }
+    target.count++;
+    target.left = target.sumL / target.count;
+    target.top = target.sumT / target.count;
+    if (ev.d) target.destroyed++; else target.opened++;
+    const tp = ev.type || 'normal';
+    target.types[tp] = (target.types[tp] || 0) + 1;
+    const lc = ev.loc || 'Окрестности';
+    target.locCounts[lc] = (target.locCounts[lc] || 0) + 1;
+  }
+
+  const pinsHtml = clusters.map((c, idx) => {
+    const domType = Object.entries(c.types).sort((a, b) => b[1] - a[1])[0]?.[0] || 'normal';
+    const meta = CHEST_META[domType] || CHEST_META.normal;
+    const badge = c.count > 1 ? `<span class="match-map-pin-badge">&times;${c.count}</span>` : '';
+    return `<button type="button" class="match-map-pin" data-cidx="${idx}" style="left:${c.left.toFixed(2)}%; top:${c.top.toFixed(2)}%;"><img src="${meta.img}" alt="${meta.name}">${badge}</button>`;
+  }).join('');
+
+  const hintText = located.length === 0
+    ? 'Нет координат (пересканируйте реплеи для меток)'
+    : `Меток: ${clusters.length} (${located.length} сунд.) · Колесо: зум · ЛКМ: сдвиг`;
+
+  host.innerHTML = `
+    <div class="match-map-wrap" id="matchMapWrap">
+      <div class="match-map-hint">${hintText}</div>
+      <div class="match-map-controls">
+        <button type="button" class="match-map-btn" id="mapZoomIn">+</button>
+        <button type="button" class="match-map-btn" id="mapZoomOut">-</button>
+        <button type="button" class="match-map-btn" id="mapZoomReset">Сброс</button>
+      </div>
+      <div class="match-map-stage" id="matchMapStage">
+        <div class="match-map-canvas" id="matchMapCanvas">
+          <img class="match-map-img" src="https://fortnite-api.com/images/map_en.png" alt="Crossbones Isle Map" onerror="this.style.opacity='0.15'">
+          ${pinsHtml}
+        </div>
+      </div>
+      <div class="match-map-tooltip" id="matchMapTooltip"></div>
+    </div>
+  `;
+
+  const wrap = document.getElementById('matchMapWrap');
+  const stage = document.getElementById('matchMapStage');
+  const tip = document.getElementById('matchMapTooltip');
+  if (!wrap || !stage || !tip) return;
+
+  let zoom = 1.65;
+  let tx = 0;
+  let ty = 0;
+
+  function resetView() {
+    const w = wrap.clientWidth || 640;
+    const h = wrap.clientHeight || 390;
+    zoom = 1.65;
+    // Center on island (~50%, ~53% of square canvas)
+    tx = w * 0.5 - (w * 0.50) * zoom;
+    ty = h * 0.5 - (w * 0.53) * zoom;
+    applyTransform();
+  }
+
+  function applyTransform() {
+    stage.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
+    stage.style.setProperty('--map-zoom', zoom.toFixed(3));
+  }
+
+  function zoomAt(factor, cx, cy) {
+    const next = Math.max(0.8, Math.min(5.5, zoom * factor));
+    const ratio = next / zoom;
+    tx = cx - (cx - tx) * ratio;
+    ty = cy - (cy - ty) * ratio;
+    zoom = next;
+    applyTransform();
+  }
+
+  resetView();
+
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+  wrap.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('.match-map-btn') || e.target.closest('.match-map-pin')) return;
+    dragging = true; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    tx = stx + (e.clientX - sx);
+    ty = sty + (e.clientY - sy);
+    applyTransform();
+  });
+  const endDrag = e => {
+    if (!dragging) return;
+    dragging = false;
+    if (wrap.hasPointerCapture(e.pointerId)) wrap.releasePointerCapture(e.pointerId);
+  };
+  wrap.addEventListener('pointerup', endDrag);
+  wrap.addEventListener('pointercancel', endDrag);
+
+  document.getElementById('mapZoomIn')?.addEventListener('click', () => zoomAt(1.3, wrap.clientWidth / 2, wrap.clientHeight / 2));
+  document.getElementById('mapZoomOut')?.addEventListener('click', () => zoomAt(1 / 1.3, wrap.clientWidth / 2, wrap.clientHeight / 2));
+  document.getElementById('mapZoomReset')?.addEventListener('click', resetView);
+
+  function showClusterTip(idx, pinEl) {
+    const c = clusters[idx];
+    if (!c) return;
+    wrap.querySelectorAll('.match-map-pin').forEach(p => p.classList.remove('active'));
+    pinEl?.classList.add('active');
+    const topLoc = Object.entries(c.locCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Окрестности';
+    const breakdown = CHEST_ORDER.filter(k => (c.types[k] || 0) > 0).map(k => {
+      const meta = CHEST_META[k] || CHEST_META.normal;
+      return `<span style="display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:6px; font-size:12px;"><img src="${meta.img}" style="width:18px; height:18px; object-fit:contain;"><b>&times;${c.types[k]}</b></span>`;
+    }).join('');
+    tip.innerHTML = `
+      <div style="font-weight:700; color:var(--text-main); font-size:13px; margin-bottom:4px;">${topLoc} <span style="color:var(--gold-bright); font-family:var(--mono);">&middot; ${c.count}</span></div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Открыто: <b style="color:var(--green-bright);">${c.opened}</b> &middot; Сломано: <b style="color:var(--red);">${c.destroyed}</b></div>
+      <div style="display:flex; flex-wrap:wrap; gap:5px;">${breakdown}</div>
+    `;
+    tip.style.display = 'block';
+  }
+
+  wrap.querySelectorAll('.match-map-pin').forEach(pin => {
+    const idx = parseInt(pin.getAttribute('data-cidx'), 10);
+    pin.addEventListener('mouseenter', () => showClusterTip(idx, pin));
+    pin.addEventListener('click', e => { e.stopPropagation(); showClusterTip(idx, pin); });
+  });
 }
 
 function closeMatchModal() {
